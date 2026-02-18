@@ -1,4 +1,7 @@
-html,body,#__next,main {
+html,
+body,
+#__next,
+main {
   min-height: 100vh;
   margin: 0;
 }
@@ -13,7 +16,7 @@ body {
   --secondary-background-color: #f6f8fa;
 }
 
-[data-theme="dark"] {
+[data-theme='dark'] {
   --foreground-color: #c9d1d9;
   --background-color: #0d1117;
   --border-color: #30363d;
@@ -40,7 +43,8 @@ main {
 
 #page-ctn {
   margin: 0 auto;
-  max-width: 900px;
+  min-width: 900px;
+  width: 100%;
   color: var(--foreground-color);
 }
 
@@ -55,7 +59,8 @@ main {
   border-top-left-radius: 3px;
   border-top-right-radius: 3px;
   line-height: 24px;
-  font-family: "Helvetica Neue", Helvetica, "Segoe UI", Arial, freesans, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+  font-family: 'Helvetica Neue', Helvetica, 'Segoe UI', Arial, freesans,
+    sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
 }
 
 #page-header svg {
