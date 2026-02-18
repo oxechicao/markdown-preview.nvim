@@ -2,14 +2,72 @@ let s:mkdp_root_dir = expand('<sfile>:h:h:h')
 let s:mkdp_opts = {}
 let s:is_vim = !has('nvim')
 let s:mkdp_channel_id = s:is_vim ? v:null : -1
+let s:mkdp_last_cmd = []
+let s:mkdp_stdout = []
+let s:mkdp_stderr = []
+
+function! s:to_lines(msgs) abort
+  if type(a:msgs) == type([])
+    let l:lines = copy(a:msgs)
+  elseif type(a:msgs) == type('')
+    let l:lines = split(a:msgs, '\n')
+  else
+    let l:lines = [string(a:msgs)]
+  endif
+  return filter(l:lines, { _, v -> type(v) == type('') && v !=# '' })
+endfunction
+
+function! s:append_output(stream, msgs) abort
+  let l:lines = s:to_lines(a:msgs)
+  if empty(l:lines) | return [] | endif
+  if a:stream ==# 'stderr'
+    call extend(s:mkdp_stderr, l:lines)
+  else
+    call extend(s:mkdp_stdout, l:lines)
+  endif
+  return l:lines
+endfunction
+
+function! s:cmd_to_string(cmd) abort
+  if type(a:cmd) == type([])
+    return join(map(copy(a:cmd), 'string(v:val)'), ' ')
+  endif
+  return string(a:cmd)
+endfunction
 
 function! s:on_stdout(chan_id, msgs, ...) abort
-  call mkdp#util#echo_messages('Error', a:msgs)
+  " stdout is captured and shown in full only when startup fails.
+  call s:append_output('stdout', a:msgs)
 endfunction
 function! s:on_stderr(chan_id, msgs, ...) abort
-  call mkdp#util#echo_messages('Error', a:msgs)
+  let l:lines = s:append_output('stderr', a:msgs)
+  if !empty(l:lines)
+    call mkdp#util#echo_messages('Error', map(l:lines, { _, v -> '[markdown-preview.nvim][stderr] ' . v }))
+  endif
 endfunction
 function! s:on_exit(chan_id, code, ...) abort
+  if a:code !=# 0
+    let l:cmd = empty(s:mkdp_last_cmd) ? '<unknown>' : s:cmd_to_string(s:mkdp_last_cmd)
+    let l:msgs = [
+          \ '[markdown-preview.nvim] Markdown preview server exited unexpectedly.',
+          \ 'Exit code: ' . a:code,
+          \ 'Command: ' . l:cmd,
+          \ ]
+    if !empty(s:mkdp_stderr)
+      call add(l:msgs, '--- stderr ---')
+      call extend(l:msgs, s:mkdp_stderr)
+    endif
+    if !empty(s:mkdp_stdout)
+      call add(l:msgs, '--- stdout ---')
+      call extend(l:msgs, s:mkdp_stdout)
+    endif
+    if empty(s:mkdp_stderr) && empty(s:mkdp_stdout)
+      call add(l:msgs, '(No stdout/stderr output captured)')
+    endif
+    call mkdp#util#echo_messages('Error', l:msgs)
+  endif
+  let s:mkdp_stdout = []
+  let s:mkdp_stderr = []
   let s:mkdp_channel_id = s:is_vim ? v:null : -1
 endfunction
 
@@ -38,6 +96,9 @@ function! s:start_vim_server(cmd) abort
 endfunction
 
 function! mkdp#rpc#start_server() abort
+  let s:mkdp_stdout = []
+  let s:mkdp_stderr = []
+  let s:mkdp_last_cmd = []
   let l:mkdp_server_script = s:mkdp_root_dir . '/app/bin/markdown-preview-' . mkdp#util#get_platform()
   if executable(l:mkdp_server_script)
     let l:cmd = [l:mkdp_server_script, '--path', s:mkdp_root_dir . '/app/server.js']
@@ -46,6 +107,7 @@ function! mkdp#rpc#start_server() abort
     let l:cmd = ['node', l:mkdp_server_script, '--path', s:mkdp_root_dir . '/app/server.js']
   endif
   if exists('l:cmd')
+    let s:mkdp_last_cmd = copy(l:cmd)
     if s:is_vim
       call s:start_vim_server(l:cmd)
     else
