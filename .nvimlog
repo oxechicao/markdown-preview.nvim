@@ -1,2 +1,3 @@
 WRN 2026-02-18T16:12:26.536 ?.57190    server_start:199: Failed to start server: operation not permitted: /var/folders/2t/1c3k69nj73sbqpzjhn6npx7h0000gr/T/nvim.gap/goZGT7/nvim.57190.0
 WRN 2026-02-18T16:12:30.463 ?.57223    server_start:199: Failed to start server: operation not permitted: /var/folders/2t/1c3k69nj73sbqpzjhn6npx7h0000gr/T/nvim.gap/WIGXmN/nvim.57223.0
+WRN 2026-02-18T16:17:54.352 ?.66494    server_start:199: Failed to start server: operation not permitted: /var/folders/2t/1c3k69nj73sbqpzjhn6npx7h0000gr/T/nvim.gap/onX9jU/nvim.66494.0
